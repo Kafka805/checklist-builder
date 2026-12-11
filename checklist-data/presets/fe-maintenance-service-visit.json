@@ -1,0 +1,160 @@
+{
+ "name": "FE Maintenance Service Visit",
+ "title": "FE Maintenance Service Visit Pack List",
+ "notes": "To be included alongside the Standard Toolset. Additional materials to be included at engineer’s discretion.",
+ "cols": 2,
+ "cats": [
+  {
+   "id": "egfpkda",
+   "name": "Diagnostic Tools",
+   "items": [
+    {
+     "n": "Spectrometer",
+     "ind": 0
+    },
+    {
+     "n": "USB-B to USB-A cable",
+     "ind": 1
+    },
+    {
+     "n": "99/1 Splitter Casette",
+     "ind": 1
+    },
+    {
+     "n": "APC hub",
+     "ind": 1
+    },
+    {
+     "n": "Powermeter",
+     "ind": 0
+    },
+    {
+     "n": "3W IR Micro-detector",
+     "ind": 1
+    },
+    {
+     "n": "Powermeter power supply",
+     "ind": 1
+    },
+    {
+     "n": "10W IR detector",
+     "ind": 1
+    },
+    {
+     "n": "Controller connection cables",
+     "ind": 0
+    },
+    {
+     "n": "RS232 male to RS232 female",
+     "ind": 1
+    },
+    {
+     "n": "RS232 female to RS232 female",
+     "ind": 1
+    },
+    {
+     "n": "Serial-to-USB adapter",
+     "ind": 1
+    },
+    {
+     "n": "Male-to-male USB-A cable",
+     "ind": 1
+    },
+    {
+     "n": "Ethernet cable (with USB dongle if necessary)",
+     "ind": 1
+    },
+    {
+     "n": "Oscilloscope",
+     "ind": 0
+    },
+    {
+     "n": "SMA-BNC adapter",
+     "ind": 1
+    },
+    {
+     "n": "BNC-BNC cable",
+     "ind": 1
+    },
+    {
+     "n": "Female-Female SMA hub",
+     "ind": 1
+    },
+    {
+     "n": "3 pin power cable",
+     "ind": 1
+    },
+    {
+     "n": "USB drive",
+     "ind": 1
+    },
+    {
+     "n": "Fiber Viewer",
+     "ind": 0
+    },
+    {
+     "n": "SMA attachment",
+     "ind": 1
+    },
+    {
+     "n": "APC Attachment",
+     "ind": 1
+    },
+    {
+     "n": "Acetone",
+     "ind": 0
+    },
+    {
+     "n": "Fiber cleaning tissues",
+     "ind": 0
+    },
+    {
+     "n": "Fiber cleaning pen",
+     "ind": 0
+    },
+    {
+     "n": "IR Viewers",
+     "ind": 0
+    },
+    {
+     "n": "IR Scope",
+     "ind": 1
+    },
+    {
+     "n": "IR LCD Card",
+     "ind": 1
+    },
+    {
+     "n": "Fiber polishing kit",
+     "ind": 0
+    }
+   ]
+  },
+  {
+   "id": "uo9yuuy",
+   "name": "Replacement Parts",
+   "items": [
+    {
+     "n": "SESAM",
+     "ind": 0
+    },
+    {
+     "n": "APC signal cable",
+     "ind": 0
+    },
+    {
+     "n": "AOM Driver",
+     "ind": 0
+    },
+    {
+     "n": "Pulse-picker driver",
+     "ind": 0
+    },
+    {
+     "n": "FC/APC Coupler",
+     "ind": 0
+    }
+   ]
+  }
+ ]
+}

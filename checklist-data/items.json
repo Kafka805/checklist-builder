@@ -1,0 +1,257 @@
+{
+ "v": 2,
+ "items": [
+  {
+   "id": "s1",
+   "n": "Spectrometer",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s2",
+   "n": "USB-B to USB-A cable",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s1"
+  },
+  {
+   "id": "s3",
+   "n": "99/1 Splitter Casette",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s1"
+  },
+  {
+   "id": "s4",
+   "n": "APC hub",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s1"
+  },
+  {
+   "id": "s5",
+   "n": "Powermeter",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s6",
+   "n": "3W IR Micro-detector",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s5"
+  },
+  {
+   "id": "s7",
+   "n": "Powermeter power supply",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s5"
+  },
+  {
+   "id": "s8",
+   "n": "10W IR detector",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s5"
+  },
+  {
+   "id": "s9",
+   "n": "Controller connection cables",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s10",
+   "n": "RS232 male to RS232 female",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s9"
+  },
+  {
+   "id": "s11",
+   "n": "RS232 female to RS232 female",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s9"
+  },
+  {
+   "id": "s12",
+   "n": "Serial-to-USB adapter",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s9"
+  },
+  {
+   "id": "s13",
+   "n": "Male-to-male USB-A cable",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s9"
+  },
+  {
+   "id": "s14",
+   "n": "Ethernet cable (with USB dongle if necessary)",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s9"
+  },
+  {
+   "id": "s15",
+   "n": "Oscilloscope",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s16",
+   "n": "SMA-BNC adapter",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s15"
+  },
+  {
+   "id": "s17",
+   "n": "BNC-BNC cable",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s15"
+  },
+  {
+   "id": "s18",
+   "n": "Female-Female SMA hub",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s15"
+  },
+  {
+   "id": "s19",
+   "n": "3 pin power cable",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s15"
+  },
+  {
+   "id": "s20",
+   "n": "USB drive",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s15"
+  },
+  {
+   "id": "s21",
+   "n": "Fiber Viewer",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s22",
+   "n": "SMA attachment",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s21"
+  },
+  {
+   "id": "s23",
+   "n": "APC Attachment",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s21"
+  },
+  {
+   "id": "s24",
+   "n": "Acetone",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s25",
+   "n": "Fiber Cleaning Tissues",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s26",
+   "n": "Fiber Cleaning Pen",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s27",
+   "n": "IR Viewers",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s28",
+   "n": "IR Scope",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s27"
+  },
+  {
+   "id": "s29",
+   "n": "IR LCD Card",
+   "g": "Diagnostic Tools",
+   "ind": 1,
+   "p": "s27"
+  },
+  {
+   "id": "s30",
+   "n": "Fiber Polishing Kit",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s31",
+   "n": "CA5650 | SESAM",
+   "g": "Replacement Parts",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s32",
+   "n": "CA981 | Signal Fiber",
+   "g": "Replacement Parts",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s33",
+   "n": "CA14200 | AOM Driver",
+   "g": "Replacement Parts",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s34",
+   "n": "CA14241 | Pulse-Picker Driver",
+   "g": "Replacement Parts",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "s35",
+   "n": "CA99 | FC/APC Coupler",
+   "g": "Replacement Parts",
+   "ind": 0,
+   "p": ""
+  },
+  {
+   "id": "0xgcsph",
+   "n": "Beam Camera - DataRay Wide",
+   "g": "Diagnostic Tools",
+   "ind": 0,
+   "p": ""
+  }
+ ]
+}

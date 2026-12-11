@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checklist Builder</title>
+<meta name="claude:search" content="A checklist builder for pack lists and service checklists. Pick items from a saved item database, sort them into your own categories, add one-off items, save presets, and export a one-page PDF with a title, date and notes. Similar to a packing-list or inspection-checklist generator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#2b2f36;--mut:#7a808a;--line:#d9d7d1;--acc:#d98246;--red:#d95c5c;--teal:#4f9f99;--hl:#fdf1e7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d21;--panel:#25282e;--ink:#e8e6e1;--mut:#9aa0a9;--line:#3a3e46;--hl:#33291f}}
+:root[data-theme="dark"]{--bg:#1b1d21;--panel:#25282e;--ink:#e8e6e1;--mut:#9aa0a9;--line:#3a3e46;--hl:#33291f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:1200px;margin:0 auto;padding:16px}
+h1{margin:0 0 12px;font-size:24px;color:var(--red);letter-spacing:-.02em}
+h2{margin:0;font-size:15px;color:var(--acc)}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input[type=text],input[type=date],select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+textarea{width:100%;resize:vertical}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.x:hover,button.arm{border-color:var(--red);color:var(--red)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 200px}
+.meta{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.meta{grid-template-columns:1fr}}
+.lbl{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+main{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+#dbl{max-height:62vh;overflow:auto;margin-top:8px}
+.dbi{display:flex;gap:4px;align-items:center;padding:4px 6px;border-radius:6px;border:1px dashed transparent;cursor:grab}
+.dbi:hover{background:var(--hl);border-color:var(--line)}
+.dbi.sub{margin-left:16px}
+.dbi.used .nm{color:var(--mut);text-decoration:line-through}
+.nm{flex:1;min-width:0}
+.g{font-size:11px;color:var(--mut)}
+.dbi button{padding:0 6px;font-size:12px;line-height:20px}
+.cat{border:2px dotted var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.cat.on{border-color:var(--acc);background:var(--hl)}
+.cat.over{border-style:solid}
+li[draggable]{cursor:grab}
+li.ins-t{box-shadow:0 -3px 0 var(--acc)}li.ins-b{box-shadow:0 3px 0 var(--acc)}
+.ch{display:flex;gap:4px;margin-bottom:6px}
+.cn{flex:1;font-weight:700;font-size:15px;color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:6px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-bottom:4px}
+li.sub{margin-left:22px}
+li.mut{border:0;background:none;justify-content:flex-start}
+.ib{display:flex;gap:2px}
+.ib button{padding:0 6px;line-height:20px;font-size:12px}
+.cu{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.cu .ci{flex:1 1 160px}
+.cu label{font-size:12px;color:var(--mut)}
+.mut{color:var(--mut)}
+#msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#msg.show{opacity:1}#msg.bad{background:var(--red);color:#fff}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(4vh + env(safe-area-inset-top,0px)) 12px 12px;z-index:10}
+#modal[hidden]{display:none}
+.mb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(920px,100%);max-height:88vh;overflow:auto}
+.et{border-collapse:collapse;width:100%}.et td,.et th{padding:3px 4px;text-align:left}.et input[type=text],.et select{width:100%}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Checklist Builder</h1>
+<div class="card row" id="shbar" style="justify-content:space-between"><span id="shst" class="mut"></span><span class="row" id="shbtn"></span></div>
+<div class="card">
+ <div class="meta">
+  <div><label class="lbl" for="title">Title</label><input type="text" id="title" style="width:100%" placeholder="e.g. FE Maintenance Service Visit Pack List"></div>
+  <div><label class="lbl" for="date">Date</label><input type="date" id="date" style="width:100%"></div>
+
+ </div>
+ <label class="lbl" for="notes">Notes (printed under the title)</label>
+ <textarea id="notes" rows="2" placeholder="Optional header notes"></textarea>
+ <div class="row" style="margin-top:10px">
+  <select id="psel" class="grow" aria-label="Saved presets"></select>
+  <button data-a="pload">Load preset</button>
+  <button data-a="pdel">Delete preset</button>
+  <span style="flex:0 0 12px"></span>
+  <input type="text" id="pname" placeholder="Preset name" class="grow">
+  <button data-a="psave">Save as preset</button>
+ </div>
+ <div class="row" style="margin-top:10px;justify-content:flex-end">
+  <button data-a="new">Clear checklist</button>
+  <button class="pri" data-a="pdf">Export PDF</button>
+ </div>
+</div>
+<main>
+ <section class="card">
+  <div class="row" style="justify-content:space-between"><h2>Database</h2><span class="mut" id="cnt"></span></div>
+  <div class="row" style="margin-top:8px"><input type="text" id="q" class="grow" placeholder="Search items…"><select id="gf" aria-label="Group filter"></select></div>
+  <div id="dbl"></div>
+  <div class="row" style="margin-top:8px">
+   <button data-a="edit">Edit database…</button>
+   <button data-a="csvx">Export CSV</button>
+   <button data-a="csvi">Import CSV</button>
+   <input type="file" id="csvf" accept=".csv,text/csv" hidden>
+  </div>
+  <p class="mut" style="font-size:12px;margin:8px 0 0">Click + (or drag) to add to the highlighted category. ⋮ adds sub-items too.</p>
+ </section>
+ <section>
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Checklist</h2><button data-a="cadd2">+ New category</button></div>
+  <div id="cats"></div>
+ </section>
+</main>
+</div>
+<div id="modal" hidden><div class="mb" id="mb"></div></div>
+<div id="msg" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+
+/* Seed data, taken from the FE Maintenance pack list */
+const S=[["Diagnostic Tools",[["Spectrometer","USB-B to USB-A cable","99/1 Splitter Casette","APC hub"],["Powermeter","3W IR Micro-detector","Powermeter power supply","10W IR detector"],["Controller connection cables","RS232 male to RS232 female","RS232 female to RS232 female","Serial-to-USB adapter","Male-to-male USB-A cable","Ethernet cable (with USB dongle if necessary)"],["Oscilloscope","SMA-BNC adapter","BNC-BNC cable","Female-Female SMA hub","3 pin power cable","USB drive"],["Fiber Viewer","SMA attachment","APC Attachment"],["Acetone"],["Fiber cleaning tissues"],["Fiber cleaning pen"],["IR Viewers","IR Scope","IR LCD Card"],["Fiber polishing kit"]]],["Replacement Parts",[["SESAM"],["APC signal cable"],["AOM Driver"],["Pulse-picker driver"],["FC/APC Coupler"]]]];
+const seedDb=()=>{const r=[];let c=0;S.forEach(([g,l])=>l.forEach(([n,...k])=>{const pid='s'+(++c);r.push({id:pid,n,g,ind:0,p:''});k.forEach(x=>r.push({id:'s'+(++c),n:x,g,ind:1,p:pid}))}));return r};
+function nz(x){return{id:x.id,n:x.n,g:x.g||'',ind:x.p?1:0,p:x.p||''}}
+const seedPreset=()=>({name:'FE Maintenance Service Visit',title:'FE Maintenance Service Visit Pack List',notes:'To be included alongside the Standard Toolset. Additional materials to be included at engineer’s discretion.',cols:2,cats:S.map(([g,l])=>({id:uid(),name:g,items:l.flatMap(([n,...k])=>[{n,ind:0},...k.map(c=>({n:c,ind:1}))])}))});
+
+let db=(store.get('clc.db2',null)||seedDb()).map(nz);
+let presets=store.get('clc.presets',null)||[seedPreset()];
+let st=store.get('clc.st',null)||{title:'',date:today(),notes:'',cols:2,cats:[{id:uid(),name:'Category A',items:[]}],active:null};
+const save=()=>{store.set('clc.db2',db);store.set('clc.presets',presets);store.set('clc.st',st);store.set('clc.base',base)};
+const C=id=>st.cats.find(c=>c.id===id);
+const act=()=>C(st.active)||st.cats[0];
+function msg(t,bad){const m=$('#msg');m.textContent=t;m.className=bad?'bad show':'show';clearTimeout(msg.t);msg.t=setTimeout(()=>m.className='',3500)}
+const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
+function addItem(cat,n,ind){if(cat.items.some(i=>i.n===n)){msg('“'+n+'” is already in '+cat.name,1);return}cat.items.push({n,ind:ind||0})}
+function target(){if(!st.cats.length){st.cats.push({id:uid(),name:'Category A',items:[]})}return act()}
+
+function renderDb(){
+ const q=$('#q').value.toLowerCase(),g=$('#gf').value;
+ const groups=[...new Set(db.map(d=>d.g).filter(Boolean))];
+ $('#gf').innerHTML='<option value="">All groups</option>'+groups.map(x=>`<option${x===g?' selected':''}>${esc(x)}</option>`).join('');
+ const used=new Set(st.cats.flatMap(c=>c.items.map(i=>i.n)));
+ const rows=db.filter(d=>(!g||d.g===g)&&(!q||d.n.toLowerCase().includes(q)||(d.g||'').toLowerCase().includes(q)));
+ $('#dbl').innerHTML=rows.map(d=>{const kids=!d.ind&&db.some(k=>k.p===d.id);
+  return `<div class="dbi${d.ind?' sub':''}${used.has(d.n)?' used':''}" draggable="true" data-id="${d.id}"><span class="nm">${esc(d.n)}</span>${g?'':`<span class="g">${esc(d.g||'')}</span>`}${kids?`<button data-a="addk" data-id="${d.id}" title="Add with sub-items">⋮</button>`:''}<button data-a="add" data-id="${d.id}" title="Add to highlighted category">+</button><button class="x" data-a="dbdel" data-id="${d.id}" title="Remove from database">×</button></div>`}).join('')||'<p class="mut">No matches.</p>';
+ $('#cnt').textContent=db.length+' items';
+}
+function renderWork(){
+ const a=act();
+ $('#cats').innerHTML=st.cats.map(c=>`<div class="cat${c===a?' on':''}" data-cid="${c.id}"><div class="ch"><input type="text" class="cn" data-cid="${c.id}" value="${esc(c.name)}" aria-label="Category name"><button data-a="cup" data-cid="${c.id}" title="Move up">↑</button><button data-a="cdn" data-cid="${c.id}" title="Move down">↓</button><button class="x" data-a="cdel" data-cid="${c.id}">Delete</button></div><ul>${c.items.map((it,i)=>`<li class="${it.ind?'sub':''}" draggable="true" data-cid="${c.id}" data-i="${i}"><span>${esc(it.n)}</span><span class="ib"><button data-a="iind" data-cid="${c.id}" data-i="${i}" title="Indent / outdent">⇥</button><button data-a="iup" data-cid="${c.id}" data-i="${i}">↑</button><button data-a="idn" data-cid="${c.id}" data-i="${i}">↓</button><button class="x" data-a="idel" data-cid="${c.id}" data-i="${i}">×</button></span></li>`).join('')||'<li class="mut">Drag items here or use + in the database</li>'}</ul><div class="cu"><input type="text" class="ci" data-cid="${c.id}" placeholder="Add custom item…"><label><input type="checkbox" class="cs"> save to database</label><button data-a="cadd" data-cid="${c.id}">Add</button></div></div>`).join('')||'<p class="mut">No categories yet.</p>';
+ renderDb();
+}
+function renderPresets(){$('#psel').innerHTML=presets.length?presets.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join(''):'<option value="">No presets saved</option>'}
+function all(){renderWork();save()}
+
+function customAdd(cid){
+ const box=document.querySelector(`.cat[data-cid="${cid}"]`),inp=box.querySelector('.ci'),n=inp.value.trim();if(!n)return;
+ const c=C(cid);addItem(c,n,0);
+ if(box.querySelector('.cs').checked&&!db.some(d=>d.n===n&&d.g===c.name)){db.push({id:uid(),n,g:c.name,ind:0,p:''});touch()}
+ all();
+}
+function arm(btn,label,fn){if(btn.dataset.armed){clearTimeout(btn._t);delete btn.dataset.armed;btn.classList.remove('arm');btn.textContent=btn.dataset.o;fn();return}
+ btn.dataset.o=btn.textContent;btn.dataset.armed=1;btn.classList.add('arm');btn.textContent=label;
+ btn._t=setTimeout(()=>{delete btn.dataset.armed;btn.classList.remove('arm');btn.textContent=btn.dataset.o},3000)}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');
+ if(!b){const c=e.target.closest('.cat');if(c&&c.dataset.cid!==st.active){setActive(c.dataset.cid)}return}
+ const a=b.dataset.a,cid=b.dataset.cid,i=+b.dataset.i,c=cid?C(cid):null,d=b.dataset.id?db.find(x=>x.id===b.dataset.id):null;
+ switch(a){
+  case'add':addItem(target(),d.n,d.ind);all();break;
+  case'addk':{const t=target();addItem(t,d.n,0);db.filter(k=>k.p===d.id).forEach(k=>addItem(t,k.n,1));all();break}
+  case'dbdel':db=db.filter(x=>x!==d);db.forEach(k=>{if(k.p===d.id){k.p='';k.ind=0}});renderDb();save();touch();break;
+  case'cadd2':{const n={id:uid(),name:'New category',items:[]};st.cats.push(n);st.active=n.id;all();break}
+  case'cadd':customAdd(cid);break;
+  case'cdel':arm(b,'Sure?',()=>{st.cats=st.cats.filter(x=>x!==c);all()});break;
+  case'cup':mv(st.cats,st.cats.indexOf(c),-1);all();break;
+  case'cdn':mv(st.cats,st.cats.indexOf(c),1);all();break;
+  case'iind':c.items[i].ind=c.items[i].ind?0:1;all();break;
+  case'iup':mv(c.items,i,-1);all();break;
+  case'idn':mv(c.items,i,1);all();break;
+  case'idel':c.items.splice(i,1);all();break;
+  case'psave':{const n=$('#pname').value.trim()||(presets[+$('#psel').value]||{}).name;if(!n){msg('Enter a preset name first.',1);return}
+   const p={name:n,u:Date.now(),title:st.title,notes:st.notes,cats:JSON.parse(JSON.stringify(st.cats))};const op=presets.find(x=>x.name===n);if(op&&op.file)p.file=op.file;
+   const k=presets.findIndex(x=>x.name===n);k>=0?presets[k]=p:presets.push(p);save();renderPresets();pPut(p);$('#psel').value=presets.findIndex(x=>x.name===n);$('#pname').value='';msg('Preset “'+n+'” saved.');break}
+  case'pload':{const p=presets[+$('#psel').value];if(!p){msg('No preset selected.',1);return}
+   const cp=JSON.parse(JSON.stringify(p));st.title=cp.title||'';st.notes=cp.notes||'';st.cols=cp.cols||2;st.cats=cp.cats.map(x=>({...x,id:uid()}));st.active=null;syncFields();all();msg('Loaded “'+p.name+'”.');break}
+  case'pdel':arm(b,'Sure?',()=>{const k=+$('#psel').value;if(presets[k]){const g=presets[k];presets.splice(k,1);save();renderPresets();pDel(g)}});break;
+  case'new':arm(b,'Clear all?',()=>{st.title='';st.notes='';st.cats=[{id:uid(),name:'Category A',items:[]}];st.active=null;syncFields();all()});break;
+  case'csvx':exportCsv();break;
+  case'csvi':$('#csvf').click();break;
+  case'pdf':exportPdf();break;
+  case'edit':openEditor();break;case'mclose':closeModal();break;case'emore':eLim+=200;eRows();break;
+  case'eadd':{db.unshift({id:uid(),n:'New item',g:$('#egf').value,ind:0,p:''});save();touch();renderDb();eFilters();eRows();const x=document.querySelector('#etbl .ef');if(x){x.focus();x.select()}break}
+  case'edel':{const id=b.closest('tr').dataset.id;db=db.filter(x=>x.id!==id);db.forEach(k=>{if(k.p===id){k.p='';k.ind=0}});save();touch();renderDb();eRows();break}
+  case'bdel':arm(b,'Sure?',()=>{const ids=selIds();db=db.filter(x=>!ids.includes(x.id));db.forEach(k=>{if(ids.includes(k.p)){k.p='';k.ind=0}});save();touch();renderDb();eRows()});break;
+  case'bmove':{const v=$('#bmg').value.trim(),ids=selIds();if(!ids.length||!v)break;db.forEach(k=>{if(ids.includes(k.id)||ids.includes(k.p))k.g=v});db.forEach(k=>{if(k.p&&!db.some(x=>x.id===k.p&&x.g===k.g)){k.p='';k.ind=0}});save();touch();renderDb();eFilters();eRows();break}
+  case'grn':{const o=$('#grs').value,v=$('#grnew').value.trim();if(!o||!v)break;db.forEach(k=>{if(k.g===o)k.g=v});save();touch();renderDb();eFilters();eRows();break}
+  case'impgo':db=planImport(pend,b.dataset.mode).next;save();touch();renderDb();closeModal();msg('Import applied.');break;
+  case'bk':openBackups();break;case'brest':restoreFile(b.dataset.f);break;
+  case'shconn':connect();break;case'shre':reconnect();break;case'shsync':sync();break;case'accept':trust=true;shState='ok';renderShared();sync();break;
+ }
+});
+function setActive(id){st.active=id;document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('on',x.dataset.cid===id));save()}
+document.addEventListener('focusin',e=>{const c=e.target.closest&&e.target.closest('.cat');if(c&&c.dataset.cid!==st.active)setActive(c.dataset.cid)});
+document.addEventListener('change',e=>{if(e.target.classList.contains('cn')){C(e.target.dataset.cid).name=e.target.value.trim()||'Untitled';save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ci')){e.preventDefault();customAdd(e.target.dataset.cid)}});
+document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.dbi'),l=e.target.closest&&e.target.closest('li[data-i]');if(r)e.dataTransfer.setData('text/plain',r.dataset.id);else if(l)e.dataTransfer.setData('text/plain','w:'+l.dataset.cid+':'+l.dataset.i)});
+const clearIns=()=>document.querySelectorAll('.ins-t,.ins-b,.over').forEach(x=>x.classList.remove('ins-t','ins-b','over'));
+document.addEventListener('dragend',clearIns);
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.cat');if(!c)return;e.preventDefault();clearIns();c.classList.add('over');const li=e.target.closest('li[data-i]');if(li){const r=li.getBoundingClientRect();li.classList.add(e.clientY>r.top+r.height/2?'ins-b':'ins-t')}});
+document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.cat');if(c)c.classList.remove('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.cat');if(!c)return;e.preventDefault();clearIns();
+ const raw=e.dataTransfer.getData('text/plain'),dest=C(c.dataset.cid),li=e.target.closest('li[data-i]');
+ let at=dest.items.length;if(li){const r=li.getBoundingClientRect();at=+li.dataset.i+(e.clientY>r.top+r.height/2?1:0)}
+ st.active=dest.id;
+ if(raw.startsWith('w:')){const[,sc,si]=raw.split(':'),src=C(sc),it=src&&src.items[+si];if(!it)return;
+  if(src!==dest&&dest.items.some(x=>x.n===it.n)){msg('“'+it.n+'” is already in '+dest.name,1);return}
+  src.items.splice(+si,1);if(src===dest&&+si<at)at--;dest.items.splice(at,0,it);all();return}
+ const d=db.find(x=>x.id===raw);if(!d)return;
+ if(dest.items.some(x=>x.n===d.n)){msg('“'+d.n+'” is already in '+dest.name,1);return}
+ dest.items.splice(at,0,{n:d.n,ind:d.ind});all()});
+['#q','#gf'].forEach(s=>$(s).addEventListener('input',renderDb));
+$('#title').oninput=e=>{st.title=e.target.value;save()};
+$('#date').oninput=e=>{st.date=e.target.value;save()};
+$('#notes').oninput=e=>{st.notes=e.target.value;save()};
+function syncFields(){$('#title').value=st.title;$('#date').value=st.date||today();$('#notes').value=st.notes}
+
+/* CSV */
+const csvEsc=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+function parseCsv(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
+async function saveFile(name,data){
+ try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(dl){await dl.save({filename:name,data});return true}}catch(e){if(e&&e.code==='declined')return false}
+ try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return true}catch(e){msg('Saving files isn’t available in this view.',1);return false}}
+async function exportCsv(){const nm=new Map(db.map(x=>[x.id,x.n]));
+ const t='id,name,group,parent\n'+db.map(d=>[d.id,d.n,d.g,nm.get(d.p)||''].map(v=>csvEsc(String(v))).join(',')).join('\n');
+ if(await saveFile('checklist-database.csv',new Blob([t],{type:'text/csv'})))msg('Database exported.')}
+let pend=null;
+$('#csvf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rows=parseCsv((await f.text()).replace(/^\uFEFF/,''));
+ if(!rows.length){msg('That file is empty.',1);return}pend=rows;showImport('merge')};
+/* Import plan: rows are matched to existing items by id (if the file has an id column), else by group+name(+parent) */
+function planImport(rows,mode){
+ let h=rows[0].map(x=>x.trim().toLowerCase());if(h.includes('name'))rows=rows.slice(1);else h=['name','group','indent','parent'];
+ const col=k=>h.indexOf(k),cell=(r,k)=>(col(k)<0?'':(r[col(k)]||'')).trim();
+ const Cs=rows.map(r=>({id:cell(r,'id'),n:cell(r,'name'),g:cell(r,'group'),pn:cell(r,'parent')})).filter(x=>x.n);
+ const K=(g,n,pn)=>[g,n,pn].join('|').toLowerCase(),nm=new Map(db.map(x=>[x.id,x.n])),byId=new Map(db.map(x=>[x.id,x])),byKey=new Map(db.map(x=>[K(x.g,x.n,nm.get(x.p)||''),x]));
+ const res=new Map(mode==='merge'?db.map(x=>[x.id,{...x}]):[]),top=new Map(),st2={added:0,changed:0,same:0,removed:0},cand=[];
+ Cs.forEach(c=>{const ex=(c.id&&byId.get(c.id))||byKey.get(K(c.g,c.n,c.pn)),id=ex?ex.id:uid();cand.push({c,id,ex});if(!c.pn)top.set(K(c.g,c.n,''),id)});
+ cand.forEach(({c,id,ex})=>{const p=c.pn?(top.get(K(c.g,c.pn,''))||''):'',it={id,n:c.n,g:c.g,ind:p?1:0,p};
+  if(!ex)st2.added++;else if(JSON.stringify(nz(ex))===JSON.stringify(it))st2.same++;else st2.changed++;res.set(id,it)});
+ if(mode==='replace')st2.removed=db.filter(x=>!res.has(x.id)).length;
+ return{next:[...res.values()],stat:st2};
+}
+function showImport(mode){const{stat}=planImport(pend,mode);
+ openModal(`<h2>Import CSV</h2><p><label><input type="radio" name="im" value="merge"${mode==='merge'?' checked':''}> Merge: add new items, update matching ones, keep the rest</label><br><label><input type="radio" name="im" value="replace"${mode==='replace'?' checked':''}> Replace: make the database match the file exactly</label></p><p><b>${stat.added}</b> new · <b>${stat.changed}</b> changed · <b>${stat.same}</b> unchanged · <b>${stat.removed}</b> removed</p><p class="mut">Matching uses the id column if present, otherwise group + name. The shared database is backed up automatically before anything is saved.</p><div class="row"><button class="pri" data-a="impgo" data-mode="${mode}">Apply import</button><button data-a="mclose">Cancel</button></div>`)}
+document.addEventListener('change',e=>{if(e.target.name==='im')showImport(e.target.value)});
+
+/* ---------- In-app database editor ---------- */
+function openModal(h){$('#modal').hidden=false;$('#mb').innerHTML=h}
+function closeModal(){$('#modal').hidden=true;$('#mb').innerHTML=''}
+let eLim=200;const selIds=()=>[...document.querySelectorAll('#etbl .sel:checked')].map(x=>x.closest('tr').dataset.id);
+function openEditor(){eLim=200;
+ openModal(`<div class="row" style="justify-content:space-between"><h2>Edit database</h2><button data-a="mclose">Close</button></div>
+ <div class="row" style="margin:8px 0"><input type="text" id="eq" class="grow" placeholder="Search…"><select id="egf" aria-label="Group filter"></select><button data-a="eadd">+ Add item</button></div>
+ <div class="row" style="margin-bottom:8px"><span class="mut">Rename group:</span><select id="grs"></select><input type="text" id="grnew" placeholder="New name"><button data-a="grn">Rename</button></div>
+ <div class="row" style="margin-bottom:8px"><span class="mut">Selected rows:</span><input type="text" id="bmg" placeholder="Move to group…" list="gl"><button data-a="bmove">Move</button><button class="x" data-a="bdel">Delete</button></div>
+ <datalist id="gl"></datalist><div id="etbl" style="overflow:auto"></div>
+ <div class="row" style="margin-top:8px"><button data-a="csvx">Export CSV</button><button data-a="csvi">Import CSV…</button><button data-a="bk">Backups…</button></div>`);
+ eFilters();eRows();
+}
+function eFilters(){const gs=[...new Set(db.map(d=>d.g).filter(Boolean))].sort(),cur=$('#egf').value,cg=$('#grs').value,o=s=>gs.map(x=>`<option${x===s?' selected':''}>${esc(x)}</option>`).join('');
+ $('#egf').innerHTML='<option value="">All groups</option>'+o(cur);$('#grs').innerHTML=o(cg);$('#gl').innerHTML=gs.map(x=>`<option value="${esc(x)}">`).join('')}
+function eRows(){const q=$('#eq').value.toLowerCase(),g=$('#egf').value;
+ const rows=db.filter(d=>(!g||d.g===g)&&(!q||d.n.toLowerCase().includes(q)||d.g.toLowerCase().includes(q)));
+ $('#etbl').innerHTML=`<table class="et"><tr><th></th><th>Name</th><th>Group</th><th>Sub-item of</th><th></th></tr>${rows.slice(0,eLim).map(d=>`<tr data-id="${d.id}"><td><input type="checkbox" class="sel" aria-label="Select"></td><td><input type="text" class="ef" data-f="n" value="${esc(d.n)}"></td><td><input type="text" class="ef" data-f="g" list="gl" value="${esc(d.g)}"></td><td><select class="ef" data-f="p"${db.some(k=>k.p===d.id)?' disabled':''}><option value="">(top level)</option>${db.filter(x=>x.g===d.g&&!x.p&&x.id!==d.id).map(x=>`<option value="${x.id}"${x.id===d.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select></td><td><button class="x" data-a="edel" title="Delete">×</button></td></tr>`).join('')}</table><p class="mut">${rows.length>eLim?`Showing ${eLim} of ${rows.length}. <button data-a="emore">Show more</button>`:rows.length+' item(s)'}</p>`}
+document.addEventListener('input',e=>{if(e.target.id==='eq'){eLim=200;eRows()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='egf'){eLim=200;eRows();return}
+ if(!t.classList.contains('ef'))return;
+ const d=db.find(x=>x.id===t.closest('tr').dataset.id),f=t.dataset.f;if(!d)return;
+ if(f==='n'){const v=t.value.trim();if(!v){t.value=d.n;return}d.n=v}
+ else if(f==='g'){const v=t.value.trim(),id=d.id;db.forEach(k=>{if(k.id===id||k.p===id)k.g=v});if(d.p){d.p='';d.ind=0}}
+ else{d.p=t.value;d.ind=d.p?1:0}
+ save();touch();renderDb();if(f!=='n'){eFilters();eRows()}});
+
+/* ---------- Shared folder storage (Chrome/Edge: File System Access API) ----------
+   <folder>/items.json   the database: [{id,n,g,ind,p}] (p = parent item id)
+   <folder>/presets/     one JSON file per preset
+   <folder>/backups/     items-YYYYMMDD-HHMMSS.json, a copy of the previous version made before every write
+   Items sync with a 3-way merge (last synced copy / local / file), so people editing at once don't overwrite each other. */
+const canFS=!!window.showDirectoryPicker;
+let dh=null,shState=canFS?'none':'unsup',dirty=false,syncing=false,rev=0,lastSyncAt=0,trust=false,base=store.get('clc.base',[]);
+const cs=a=>JSON.stringify(a.map(nz).sort((x,y)=>x.id<y.id?-1:1));
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'preset';
+function merge3(B,L,R){const m=a=>new Map(a.map(x=>[x.id,x])),mb=m(B),ml=m(L),mr=m(R),js=JSON.stringify,out=[],seen=new Set();
+ new Set([...mr.keys(),...ml.keys()]).forEach(id=>{const b=mb.get(id),l=ml.get(id),r=mr.get(id),v=js(l)!==js(b)?l:r;if(!v)return;
+  const k=[v.g,v.n,v.p].join('|').toLowerCase();if(seen.has(k)&&v.n!=='New item')return;seen.add(k);out.push(v)});
+ return out}
+function setStatus(t,bad){const s=$('#shst');s.textContent=t;s.style.color=bad?'var(--red)':''}
+function renderShared(){
+ const B={ok:[['shsync','Sync now'],['bk','Backups…'],['shconn','Switch folder']],perm:[['shre','Reconnect']],none:[['shconn','Connect shared folder']],warn:[['bk','Restore from backup…'],['accept','Accept file as is']],unsup:[]}[shState];
+ $('#shbtn').innerHTML=B.map(([a,t])=>`<button data-a="${a}">${t}</button>`).join('');
+ setStatus({ok:'Shared folder connected',perm:'Shared folder needs reconnecting. Changes stay on this computer until then.',none:'Shared folder not connected. Changes are saved on this computer only.',warn:'The shared database needs attention.',unsup:'This browser can’t open folders. Use Chrome or Edge for shared storage (CSV import/export still works).'}[shState])}
+function touch(){rev++;dirty=true;clearTimeout(touch.t);
+ if(dh&&shState==='ok'){setStatus('Unsynced changes…');touch.t=setTimeout(sync,1500)}
+ else if(shState!=='unsup')setStatus('Changes are saved on this computer only until the shared folder is connected.',1)}
+async function readItems(){let fe;try{fe=await dh.getFileHandle('items.json')}catch(e){return null}
+ const f=await fe.getFile(),t=await f.text();if(!t.trim())return null;
+ let o;try{o=JSON.parse(t);if(!Array.isArray(o.items))throw 0}catch(e){throw Object.assign(new Error('items.json can’t be read and may be damaged. Restore a backup.'),{warn:1})}
+ return{items:o.items.map(nz),mod:f.lastModified}}
+async function writeItems(arr){
+ const bd=await dh.getDirectoryHandle('backups',{create:true}),fe=await dh.getFileHandle('items.json',{create:true}),old=await(await fe.getFile()).text();
+ if(old.trim()){const iso=new Date().toISOString(),bf=await bd.getFileHandle('items-'+iso.slice(0,10).replace(/-/g,'')+'-'+iso.slice(11,19).replace(/:/g,'')+'.json',{create:true}),w=await bf.createWritable();await w.write(old);await w.close()}
+ const w=await fe.createWritable();await w.write(JSON.stringify({v:2,items:arr.map(nz)},null,1));await w.close();
+ prune(bd).catch(()=>{})}
+async function prune(bd){const ns=[];for await(const[n]of bd.entries())if(/^items-\d{8}-\d{6}\.json$/.test(n))ns.push(n);
+ ns.sort().reverse();const days=new Set(),cut=Date.now()-90*864e5;   // keep newest 30, then one per day for 90 days
+ for(let i=30;i<ns.length;i++){const d=ns[i].slice(6,14),t=new Date(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)).getTime();if(t>cut&&!days.has(d)){days.add(d);continue}await bd.removeEntry(ns[i])}}
+async function sync(){
+ if(!dh||syncing)return;syncing=true;const r0=rev;setStatus('Syncing…');
+ try{let done=false;
+  for(let i=0;i<4&&!done;i++){
+   const Rm=await readItems(),L=db.map(nz);
+   if(Rm&&!trust&&base.length>=10&&Rm.items.length<base.length*.5)throw Object.assign(new Error('items.json now has '+Rm.items.length+' items (it had '+base.length+'). Restore a backup, or accept the file if this was intended.'),{warn:1});
+   const m=Rm?merge3(base,L,Rm.items):L;
+   if(cs(m)!==cs(L)){db=m;renderDb()}
+   if(!Rm||cs(m)!==cs(Rm.items)){if(Rm&&(await(await dh.getFileHandle('items.json')).getFile()).lastModified!==Rm.mod)continue;await writeItems(m)}
+   base=m.map(x=>({...x}));trust=false;done=true}
+  if(!done)throw new Error('the file kept changing; try again');
+  await refreshPresets();if(rev===r0)dirty=false;lastSyncAt=Date.now();save();
+  setStatus('Shared folder synced at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ }catch(e){shState=e.warn?'warn':'perm';renderShared();setStatus((e.warn?'Check needed: ':'Sync failed: ')+e.message,1)}
+ syncing=false;if(rev!==r0&&shState==='ok'){clearTimeout(touch.t);touch.t=setTimeout(sync,300)}}
+async function loadPresets(){const pd=await dh.getDirectoryHandle('presets',{create:true}),out=[];
+ for await(const[n,h]of pd.entries()){if(h.kind!=='file'||!n.endsWith('.json'))continue;try{const o=JSON.parse(await(await h.getFile()).text());if(o&&o.name)out.push({...o,file:n})}catch(e){}}
+ return out.sort((a,b)=>a.name.localeCompare(b.name))}
+async function refreshPresets(){const cur=(presets[+$('#psel').value]||{}).name;presets=await loadPresets();store.set('clc.presets',presets);renderPresets();const k=presets.findIndex(p=>p.name===cur);if(k>=0)$('#psel').value=k}
+async function pWrite(p){const pd=await dh.getDirectoryHandle('presets',{create:true});let f=p.file||slug(p.name)+'.json';
+ if(!p.file){try{const ex=JSON.parse(await(await(await pd.getFileHandle(f)).getFile()).text());if(ex.name!==p.name)f=slug(p.name)+'-'+uid().slice(0,3)+'.json'}catch(e){}}
+ p.file=f;const{file,...o}=p,w=await(await pd.getFileHandle(f,{create:true})).createWritable();await w.write(JSON.stringify(o,null,1));await w.close()}
+async function pPut(p){if(!dh||shState!=='ok')return;try{await pWrite(p);msg('Preset saved to the shared folder.')}catch(e){msg('Preset not saved to the shared folder: '+e.message,1)}}
+async function pDel(p){if(!dh||shState!=='ok'||!p.file)return;try{await(await dh.getDirectoryHandle('presets')).removeEntry(p.file)}catch(e){msg('Couldn’t remove the preset file: '+e.message,1)}}
+async function openBackups(){
+ if(!dh){msg('Connect the shared folder first.',1);return}
+ openModal('<h2>Backups</h2><p class="mut">Loading…</p>');
+ const bd=await dh.getDirectoryHandle('backups',{create:true}),list=[];
+ for await(const[n,h]of bd.entries()){if(!/^items-\d{8}-\d{6}\.json$/.test(n))continue;let c;try{c=JSON.parse(await(await h.getFile()).text()).items.length}catch(e){c='damaged'}list.push([n,c])}
+ list.sort().reverse();
+ $('#mb').innerHTML='<div class="row" style="justify-content:space-between"><h2>Backups</h2><button data-a="mclose">Close</button></div><p class="mut">Every save of the database first copies the previous version here. Restoring also backs up the current file first.</p><table class="et">'+list.map(([n,c])=>{const d=n.slice(6),dt=new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+d.slice(9,11),+d.slice(11,13),+d.slice(13,15)));
+  return `<tr><td>${esc(dt.toLocaleString())}</td><td>${c==='damaged'?'damaged':c+' items'}</td><td>${c==='damaged'?'':`<button data-a="brest" data-f="${esc(n)}">Restore</button>`}</td></tr>`}).join('')+'</table>'+(list.length?'':'<p class="mut">No backups yet.</p>')}
+async function restoreFile(n){try{const o=JSON.parse(await(await(await(await dh.getDirectoryHandle('backups')).getFileHandle(n)).getFile()).text()),m=o.items.map(nz);
+ await writeItems(m);db=m.map(x=>({...x}));base=m.map(x=>({...x}));shState='ok';dirty=false;save();renderShared();renderDb();closeModal();msg('Backup restored.')}catch(e){msg('Restore failed: '+e.message,1)}}
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('clc',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function hget(){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('h').objectStore('h').get('dh');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+async function hset(h){try{const d=await idb();d.transaction('h','readwrite').objectStore('h').put(h,'dh')}catch(e){}}
+async function connect(){try{dh=await showDirectoryPicker({mode:'readwrite'});await hset(dh);base=[];trust=false;shState='ok';renderShared();
+ const ex=await loadPresets();for(const p of presets)if(!ex.some(x=>x.name===p.name))await pWrite({...p,file:undefined});   // first connect: upload local-only presets
+ await sync()}catch(e){if(e.name!=='AbortError')msg('Couldn’t open the folder: '+e.message,1)}}
+async function reconnect(){try{if(await dh.requestPermission({mode:'readwrite'})==='granted'){shState='ok';renderShared();await sync()}else msg('Permission wasn’t granted.',1)}catch(e){msg(e.message,1)}}
+async function initShared(){
+ if(canFS){const h=await hget();if(h){dh=h;let p='prompt';try{p=await h.queryPermission({mode:'readwrite'})}catch(e){}
+  if(p==='granted'){shState='ok';renderShared();sync();return}shState='perm'}}
+ renderShared()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dh&&shState==='ok'&&Date.now()-lastSyncAt>30000)sync()});
+addEventListener('beforeunload',e=>{if(dirty&&(shState==='ok'||shState==='perm')){e.preventDefault();e.returnValue=''}});
+
+/* PDF: always exactly one page; text scales down until everything fits */
+async function exportPdf(){
+ if(!window.jspdf){msg('PDF library didn’t load.',1);return}
+ const doc=new jspdf.jsPDF({unit:'pt',format:'letter'});
+ const W=612,H=792,M=44,GAP=14,PAD=12,RED=[217,92,92],ORG=[214,130,70],INK=[84,90,100];
+ let y=M;
+ doc.setFont('helvetica','bold');doc.setFontSize(24);doc.setTextColor(...RED);
+ const tl=doc.splitTextToSize(st.title||'Checklist',W-2*M).slice(0,3);
+ doc.text(tl,M,y+20,{lineHeightFactor:1.15});y+=20+(tl.length-1)*27.6+14;
+ const ds=st.date?new Date(st.date+'T00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'';
+ doc.setFont('helvetica','italic');doc.setFontSize(11);doc.setTextColor(30,30,30);
+ let ml=[];if(ds)ml.push(ds);if((st.notes||'').trim())ml.push(...doc.splitTextToSize(st.notes.trim(),W-2*M));
+ ml=ml.slice(0,8);
+ if(ml.length){doc.text(ml,M,y+10,{lineHeightFactor:1.3});y+=ml.length*14.3+8}
+ y+=6;
+ const top=y,avail=H-M-top;let n=2,colW,tw;const dims=()=>{colW=(W-2*M-GAP*(n-1))/n;tw=colW-2*PAD};dims();
+ const cats=st.cats.filter(c=>c.items.length);
+ if(!cats.length){msg('Add at least one item first.',1);return}
+ function build(s){
+  const iS=10.5*s,cS=14*s,lh=iS*1.25,b=iS*.85,out=[];
+  cats.forEach(c=>{
+   doc.setFont('helvetica','bold');doc.setFontSize(cS);
+   const hl=doc.splitTextToSize(c.name,tw);
+   out.push({t:'c',cat:c.name,lines:hl,size:cS,h:hl.length*cS*1.2+4*s,pre:out.length?cS*.7:0});
+   c.items.forEach(it=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(iS);
+    const ix=it.ind?16*s:0,w=tw-ix-b-6*s,ll=doc.splitTextToSize(it.n,w);
+    out.push({t:'i',cat:c.name,lines:ll,size:iS,ix,b,lh,h:Math.max(ll.length*lh,b)+3.5*s,pre:0});
+   });
+  });
+  return out;
+ }
+ const ht=a=>a.reduce((t,e,i)=>t+e.h+(i?e.pre:0),0);
+ /* Auto layout: one column if the list fits in under half a page at full size, otherwise two */
+ n=1;dims();if(ht(build(1))>(avail-2*PAD)*.5){n=2;dims()}
+ function split(en,s){
+  if(n==1)return[en,[]];
+  let best=null;
+  for(let k=1;k<=en.length;k++){
+   const L=en.slice(0,k);let R=en.slice(k);
+   const mid=R.length&&R[0].t==='i';
+   if(mid){const h=en.slice(0,k).reverse().find(e=>e.t==='c');R=[{...h,lines:[h.lines[0]+' (cont.)'],h:h.size*1.2+4*s,pre:0},...R]}
+   const sc=Math.max(ht(L),ht(R))+(mid?25:0);
+   if(!best||sc<best.sc)best={sc,cols:[L,R]};
+  }
+  return best.cols;
+ }
+ let s=1,cols;
+ for(;s>=.3;s-=.03){cols=split(build(s),s);if(Math.max(...cols.map(ht))<=avail-2*PAD)break}
+ const fit=Math.max(...cols.map(ht))<=avail-2*PAD;
+ const boxH=Math.min(avail,Math.max(...cols.map(ht))+2*PAD);
+ doc.setLineWidth(.8);
+ cols.forEach((col,ci)=>{
+  if(!col.length&&ci)return;
+  const x0=M+ci*(colW+GAP);doc.setDrawColor(150,155,160);doc.rect(x0,top,colW,boxH);
+  let cy=top+PAD;
+  col.forEach((e,i)=>{
+   if(i)cy+=e.pre;
+   if(e.t=='c'){doc.setFont('helvetica','bold');doc.setFontSize(e.size);doc.setTextColor(...ORG);doc.text(e.lines,x0+PAD,cy+e.size*.95,{lineHeightFactor:1.2})}
+   else{const bx=x0+PAD+e.ix;doc.setDrawColor(95,170,165);doc.setLineWidth(.8*s);doc.roundedRect(bx,cy+e.size*.95-e.b+1,e.b,e.b,1.5,1.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(e.size);doc.setTextColor(...INK);doc.text(e.lines,bx+e.b+6*s,cy+e.size*.95,{lineHeightFactor:1.25})}
+   cy+=e.h;
+  });
+ });
+ const name=((st.title||'checklist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'checklist')+'.pdf';
+ if(await saveFile(name,doc.output('arraybuffer')))msg(fit?'PDF exported.':'PDF exported at minimum size; some items may not fit.',!fit);
+}
+
+syncFields();renderPresets();renderWork();initShared();
+</script>
+</body>
+</html>
